@@ -206,6 +206,7 @@
   let dragging = null;
   let animating = false;
   let variantPending = null; // { item, index } while the kind picker is open
+  let clearOpen = false;
   let trashHot = false;
 
   function money(n) {
@@ -414,6 +415,7 @@
       variantTitle: variantPending
         ? ("Which kind of " + (variantPending.item.baseName || variantPending.item.name) + "?")
         : "",
+      clearOpen: !!clearOpen,
       trashHot: trashHot,
       trashCenter: trashCenter()
     };
@@ -757,7 +759,7 @@
   }
 
   function startTrayDrag(btn, rec, e) {
-    if (variantPending) return;
+    if (variantPending || clearOpen) return;
     if (dragging) return;
     const startX = e.clientX;
     const startY = e.clientY;
@@ -861,15 +863,37 @@
     updateChrome();
   }
 
-  function tryAddFromPointer(item, clientX, clientY) {
-    if (variantPending) return false;
+  function showBoxFullMessage() {
+    const msg = document.getElementById("message");
+    msg.hidden = false;
+    msg.textContent =
+      "This box is full (" + currentSize + " of " + currentSize +
+      "). Remove an item or pick a bigger box.";
+    publishState();
+  }
+
+  function tryAddToNextSlot(item) {
+    if (variantPending || clearOpen) return false;
     if (filledCount() >= currentSize) {
-      const msg = document.getElementById("message");
-      msg.hidden = false;
-      msg.textContent =
-        "This box is full (" + currentSize + " of " + currentSize +
-        "). Remove an item or pick a bigger box.";
-      publishState();
+      showBoxFullMessage();
+      return false;
+    }
+    const index = firstEmpty();
+    if (index < 0) {
+      showBoxFullMessage();
+      return false;
+    }
+    if (hasVariants(item)) {
+      openVariantPicker(item, index);
+      return true;
+    }
+    return addItemToSlot(item, index);
+  }
+
+  function tryAddFromPointer(item, clientX, clientY) {
+    if (variantPending || clearOpen) return false;
+    if (filledCount() >= currentSize) {
+      showBoxFullMessage();
       return false;
     }
     if (!isInsideBox(clientX, clientY)) return false;
@@ -939,6 +963,55 @@
     hideVariantPicker();
   }
 
+  function openClearConfirm() {
+    if (clearOpen || variantPending) return;
+    clearOpen = true;
+    document.getElementById("clear-modal").hidden = false;
+    document.body.classList.add("clear-open");
+    setPackedDraggable(false);
+    publishState();
+    const yes = document.getElementById("clear-yes");
+    if (yes) yes.focus();
+  }
+
+  function hideClearConfirm() {
+    clearOpen = false;
+    const modal = document.getElementById("clear-modal");
+    if (modal) modal.hidden = true;
+    document.body.classList.remove("clear-open");
+    setPackedDraggable(true);
+    publishState();
+  }
+
+  function cancelClear() {
+    if (!clearOpen) return;
+    hideClearConfirm();
+  }
+
+  function confirmClear() {
+    if (!clearOpen) return;
+    hideClearConfirm();
+    resetToStart();
+  }
+
+  function resetToStart() {
+    slots.forEach(function (_, i) {
+      if (slots[i]) {
+        slots[i].group.destroy();
+        slots[i] = null;
+      }
+    });
+    tray = [];
+    addSeq = 0;
+    if (itemLayer) itemLayer.batchDraw();
+    if (currentSize !== DEFAULT_SIZE) {
+      applySize(DEFAULT_SIZE);
+    } else {
+      renderTray();
+      updateChrome();
+    }
+  }
+
   function createGhost(item, x, y) {
     const ghost = document.createElement("div");
     ghost.id = "drag-ghost";
@@ -952,13 +1025,27 @@
   }
 
   function startPaletteDrag(item, e) {
-    if (variantPending) return;
+    if (variantPending || clearOpen) return;
     if (dragging) return;
-    dragging = { item: item, pointerId: e.pointerId, ghost: createGhost(item, e.clientX, e.clientY) };
+    const startX = e.clientX;
+    const startY = e.clientY;
+    dragging = {
+      item: item,
+      pointerId: e.pointerId,
+      ghost: null,
+      moved: false
+    };
 
     function onMove(ev) {
       if (!dragging || ev.pointerId !== dragging.pointerId) return;
       ev.preventDefault();
+      const dx = ev.clientX - startX;
+      const dy = ev.clientY - startY;
+      if (!dragging.moved && (dx * dx + dy * dy) > 64) {
+        dragging.moved = true;
+        dragging.ghost = createGhost(item, ev.clientX, ev.clientY);
+      }
+      if (!dragging.moved) return;
       dragging.ghost.style.left = ev.clientX + "px";
       dragging.ghost.style.top = ev.clientY + "px";
       if (filledCount() < currentSize && isInsideBox(ev.clientX, ev.clientY)) {
@@ -972,20 +1059,29 @@
       if (!dragging || ev.pointerId !== dragging.pointerId) return;
       ev.preventDefault();
       const itemNow = dragging.item;
+      const moved = dragging.moved;
       const x = ev.clientX;
       const y = ev.clientY;
-      dragging.ghost.remove();
+      if (dragging.ghost) dragging.ghost.remove();
       dragging = null;
       showHighlight(-1);
       window.removeEventListener("pointermove", onMove, true);
       window.removeEventListener("pointerup", onUp, true);
-      window.removeEventListener("pointercancel", onUp, true);
-      tryAddFromPointer(itemNow, x, y);
+      window.removeEventListener("pointercancel", onCancel, true);
+      if (moved) {
+        tryAddFromPointer(itemNow, x, y);
+      } else if (ev.type !== "pointercancel") {
+        tryAddToNextSlot(itemNow);
+      }
+    }
+
+    function onCancel(ev) {
+      onUp(ev);
     }
 
     window.addEventListener("pointermove", onMove, true);
     window.addEventListener("pointerup", onUp, true);
-    window.addEventListener("pointercancel", onUp, true);
+    window.addEventListener("pointercancel", onCancel, true);
   }
 
   function renderPalette() {
@@ -1077,7 +1173,7 @@
   // Shrink below the current count: last-added overflow slides into the tray.
   // Grow: tray items auto-fill free slots, in order, until the box is full.
   function requestSizeChange(next) {
-    if (variantPending) return;
+    if (variantPending || clearOpen) return;
     next = Number(next);
     if (next === currentSize) return;
     applySize(next);
@@ -1265,8 +1361,16 @@
     }, { passive: false });
 
     document.getElementById("clear-btn").addEventListener("click", function () {
-      if (variantPending) return;
-      clearBox();
+      if (variantPending || clearOpen) return;
+      openClearConfirm();
+    });
+
+    document.getElementById("clear-yes").addEventListener("click", confirmClear);
+    document.getElementById("clear-cancel").addEventListener("click", cancelClear);
+    document.getElementById("clear-modal").addEventListener("click", function (e) {
+      if (e.target && e.target.getAttribute("data-clear-dismiss")) {
+        cancelClear();
+      }
     });
 
     const variantModal = document.getElementById("variant-modal");
@@ -1277,7 +1381,12 @@
       }
     });
     document.addEventListener("keydown", function (e) {
-      if (e.key === "Escape") cancelVariant();
+      if (e.key !== "Escape") return;
+      if (clearOpen) {
+        cancelClear();
+        return;
+      }
+      cancelVariant();
     });
 
     document.querySelectorAll(".size-btn").forEach(function (btn) {

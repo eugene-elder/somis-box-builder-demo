@@ -16,7 +16,7 @@
   <header class="top">
     <p class="script">Somis Nut House</p>
     <h1>Build a gift box</h1>
-    <p class="lede">Pick a box size, then drag items into the box. Tap an item, or drag it out, to take it back.</p>
+    <p class="lede">Pick a box size, then tap a pantry item or drag it into the box. Tap an item in the box, or drag it to the trash, to take it back.</p>
   </header>
 
   <div class="status-bar">
@@ -67,30 +67,43 @@
         <div id="stage-wrap">
           <div id="stage"></div>
         </div>
-        <div id="trash-can" class="trash-can" aria-label="Drag an item here to remove it">
-          <svg class="trash-icon" viewBox="0 0 48 48" width="48" height="48" aria-hidden="true" focusable="false">
-            <rect x="18" y="5" width="12" height="3.5" rx="1.6" fill="currentColor"/>
-            <rect x="9" y="9.5" width="30" height="4.2" rx="1.8" fill="currentColor"/>
-            <path d="M13.5 16h21l-1.8 24.2A4.2 4.2 0 0 1 28.5 44h-9a4.2 4.2 0 0 1-4.2-3.8Z" fill="currentColor" opacity="0.92"/>
-            <path d="M20 20.5v16M24 20.5v16M28 20.5v16" fill="none" stroke="#FFF4DF" stroke-width="1.7" stroke-linecap="round"/>
-          </svg>
-          <span class="trash-label">Remove</span>
+        <div class="box-tools">
+          <div id="trash-can" class="trash-can" aria-label="Drag an item here to remove it">
+            <svg class="trash-icon" viewBox="0 0 48 48" width="48" height="48" aria-hidden="true" focusable="false">
+              <rect x="18" y="5" width="12" height="3.5" rx="1.6" fill="currentColor"/>
+              <rect x="9" y="9.5" width="30" height="4.2" rx="1.8" fill="currentColor"/>
+              <path d="M13.5 16h21l-1.8 24.2A4.2 4.2 0 0 1 28.5 44h-9a4.2 4.2 0 0 1-4.2-3.8Z" fill="currentColor" opacity="0.92"/>
+              <path d="M20 20.5v16M24 20.5v16M28 20.5v16" fill="none" stroke="#FFF4DF" stroke-width="1.7" stroke-linecap="round"/>
+            </svg>
+            <span class="trash-label">Remove</span>
+          </div>
+          <button type="button" id="clear-btn" class="clear-box-btn">Clear box</button>
         </div>
       </div>
       <div id="hold-tray" class="hold-tray" hidden>
         <p class="tray-caption">Didn't fit: drag into the box to swap, or tap to remove.</p>
         <div id="tray-items" class="tray-items"></div>
       </div>
-      <p class="box-hint">Tap an item in the box to remove it, or drag it to the trash. Drag a tray item into the box to fill a slot or swap.</p>
+      <p class="box-hint">Tap a pantry item to add it, or drag it into the box. Tap an item in the box to remove it, or drag it to the trash. Drag a tray item into the box to fill a slot or swap.</p>
       <p class="order-limit">Orders can include up to 8 boxes.</p>
     </section>
   </main>
 
   <footer class="foot">
-    <button type="button" id="clear-btn" class="clear-btn">Clear the box</button>
     <p>A standalone demo for Somis Nut House. Nothing is added to a cart, and no payment is taken.</p>
   </footer>
 
+
+  <div id="clear-modal" class="modal clear-modal" hidden>
+    <div class="modal-backdrop" data-clear-dismiss="true"></div>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="clear-title">
+      <h2 id="clear-title" class="modal-title">Are you sure? This empties your box and starts over.</h2>
+      <div class="modal-actions">
+        <button type="button" id="clear-yes" class="btn-primary">Yes</button>
+        <button type="button" id="clear-cancel" class="btn-secondary">Cancel</button>
+      </div>
+    </div>
+  </div>
 
   <div id="variant-modal" class="modal variant-modal" hidden>
     <div class="modal-backdrop" data-variant-dismiss="true"></div>

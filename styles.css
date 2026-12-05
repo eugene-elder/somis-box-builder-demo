@@ -280,6 +280,17 @@ body {
   min-width: 0;
 }
 
+.box-tools {
+  flex: 0 0 76px;
+  width: 76px;
+  min-width: 76px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  align-self: center;
+}
+
 #stage-wrap {
   width: auto;
   max-width: 100%;
@@ -293,10 +304,10 @@ body {
 }
 
 .trash-can {
-  flex: 0 0 72px;
-  width: 72px;
-  min-width: 72px;
-  align-self: center;
+  flex: 0 0 auto;
+  width: 100%;
+  min-width: 0;
+  align-self: stretch;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -338,16 +349,26 @@ body {
   z-index: 5;
 }
 
-body.variant-open {
+body.variant-open,
+body.clear-open {
   overflow: hidden;
 }
 
 body.variant-open .palette-item,
 body.variant-open .tray-item,
 body.variant-open .size-btn,
-body.variant-open #clear-btn,
-body.variant-open .stage-row {
+body.variant-open .stage-row,
+body.clear-open .palette-item,
+body.clear-open .tray-item,
+body.clear-open .size-btn,
+body.clear-open .stage-row {
   pointer-events: none;
+}
+
+#clear-title {
+  font-size: 1.15rem;
+  line-height: 1.35;
+  margin-bottom: 16px;
 }
 
 #stage, #stage canvas {
@@ -377,21 +398,30 @@ body.variant-open .stage-row {
   font-size: 0.8rem;
 }
 
-.clear-btn {
+.clear-box-btn {
   appearance: none;
-  font-family: inherit;
-  font-weight: 600;
-  font-size: 0.85rem;
-  color: var(--b1);
-  background: transparent;
+  -webkit-appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 4px;
   border: 1.5px solid #cbb48a;
-  border-radius: 99px;
-  padding: 6px 14px;
+  border-radius: 12px;
+  background: #fffdf8;
+  color: var(--b1);
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 0.72rem;
+  line-height: 1.15;
+  text-align: center;
   cursor: pointer;
-  margin-bottom: 8px;
+  touch-action: manipulation;
+  box-shadow: 0 2px 0 #e8d7b6;
 }
 
-.clear-btn:hover { background: #fff8ea; }
+.clear-box-btn:hover { background: #fff8ea; }
 
 #drag-ghost {
   position: fixed;
@@ -711,14 +741,22 @@ body.variant-open .stage-row {
 
   .stage-row { gap: 6px; }
   #stage-wrap { min-height: 220px; }
+  .box-tools {
+    flex-basis: 64px;
+    width: 64px;
+    min-width: 64px;
+    gap: 6px;
+  }
   .trash-can {
-    flex-basis: 52px;
-    width: 52px;
-    min-width: 52px;
     padding: 8px 4px 6px;
   }
   .trash-can .trash-icon { width: 36px; height: 36px; }
   .trash-can .trash-label { font-size: 0.55rem; }
+  .clear-box-btn {
+    min-height: 44px;
+    font-size: 0.62rem;
+    padding: 6px 3px;
+  }
 
   .palette {
     grid-template-columns: repeat(4, 1fr);
