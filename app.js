@@ -1,8 +1,7 @@
 /**
  * Somis Nut House standalone box-builder demo.
- * Item names and sample prices come from the V1 catalog
- * /workspace/somis-redesign/v1-build/products-v2.json
- * (the same catalog used for the staging / GitHub Pages V1 demo).
+ * Item names, varieties and sample prices come from products.js, which is
+ * generated from the shared Somis product table (the same table the V1 store demo uses).
  * This page is not connected to WooCommerce, a cart, or payments.
  */
 (function () {
@@ -16,122 +15,24 @@
   ];
 
   const DEFAULT_SIZE = 5; // Snack Pack / Fruit / Combo; capacity always follows the selected size
-  const ORDER_BOX_LIMIT = 8; // per-order limit on the number of boxes, not items in a box
+  // per-order limit on the number of boxes (not items in a box), from the product table
+  const ORDER_BOX_LIMIT = (window.SOMIS_BOX && window.SOMIS_BOX.orderBoxLimit) || 8;
   let currentSize = DEFAULT_SIZE;
   let addSeq = 0;
   let tray = []; // overflow items: { id, addedAt }
 
-  // Real Somis names and catalog prices, labeled as sample prices in the UI.
-  // Confirmed variants only, from products-v2.json options[].style / size / price
-  // (cross-checked with products-v1.json, live product names, and Rebecca's Nov 27 note).
-  // Prices are sample catalog prices. Styles not in those sources are omitted.
-  const ITEMS = [
-    {
-      id: "almonds",
-      name: "Almonds",
-      short: "Almonds",
-      baseName: "Almonds",
-      size: "16 oz",
-      price: 8.55,
-      icon: "almond",
-      source: "Almonds options[] in products-v2.json",
-      variants: [
-        { id: "smoked", label: "Smoked", price: 11.75, size: "16 oz" },
-        { id: "salted", label: "Roasted, salted", price: 8.75, size: "16 oz" },
-        { id: "unsalted", label: "Roasted, no salt", price: 8.75, size: "16 oz" },
-        { id: "honey-roasted", label: "Honey roasted, 8 oz", price: 6.49, size: "8 oz" },
-        { id: "raw", label: "Raw", price: 8.55, size: "16 oz" }
-      ]
-    },
-    {
-      id: "cashews",
-      name: "Cashews",
-      short: "Cashews",
-      baseName: "Cashews",
-      size: "16 oz",
-      price: 9.45,
-      icon: "cashew",
-      source: "Cashews options[] in products-v2.json",
-      variants: [
-        { id: "raw", label: "Raw", price: 9.25, size: "16 oz" },
-        { id: "salted", label: "Roasted, salted", price: 9.45, size: "16 oz" },
-        { id: "unsalted", label: "Roasted, no salt", price: 9.45, size: "16 oz" },
-        { id: "honey-roasted", label: "Honey roasted, 8 oz", price: 4.75, size: "8 oz" }
-      ]
-    },
-    {
-      id: "pistachios",
-      name: "Pistachios",
-      short: "Pistachios",
-      baseName: "Pistachios",
-      size: "16 oz",
-      price: 16.99,
-      icon: "pistachio",
-      source: "Pistachios options[] in products-v2.json (Salted / Unsalted only)",
-      variants: [
-        { id: "salted", label: "Roasted, salted", price: 16.99, size: "16 oz" },
-        { id: "unsalted", label: "Roasted, no salt", price: 16.99, size: "16 oz" }
-      ]
-    },
-    {
-      id: "deluxe-mixed",
-      name: "Deluxe Mixed Nuts",
-      short: "Mixed Nuts",
-      baseName: "Deluxe Mixed Nuts",
-      size: "16 oz",
-      price: 12.45,
-      icon: "mixed",
-      source: "Deluxe Mixed Nuts options[] in products-v2.json",
-      variants: [
-        { id: "raw", label: "Raw", price: 12.10, size: "16 oz" },
-        { id: "salted", label: "Roasted, salted", price: 12.45, size: "16 oz" },
-        { id: "unsalted", label: "Roasted, no salt", price: 12.45, size: "16 oz" }
-      ]
-    },
-    {
-      id: "macadamias",
-      name: "Macadamia Nuts",
-      short: "Macadamias",
-      baseName: "Macadamia Nuts",
-      size: "16 oz",
-      price: 17.99,
-      icon: "macadamia",
-      source: "Macadamia Nuts options[] in products-v2.json",
-      variants: [
-        { id: "salted", label: "Salted", price: 17.99, size: "16 oz" },
-        { id: "raw", label: "Raw", price: 17.99, size: "16 oz" }
-      ]
-    },
-    { id: "pecan-halves", name: "Pecan Halves", short: "Pecan Halves", baseName: "Pecan Halves", size: "16 oz", price: 15.95, icon: "pecan", source: "Shelled Junior Mamoth Pecan Halves, Raw, 16 oz" },
-    { id: "glazed-walnuts", name: "Glazed Walnuts", short: "Glazed Walnuts", baseName: "Glazed Walnuts", size: "8 oz", price: 3.99, icon: "walnut", source: "Glazed Walnuts, 8 oz" },
-    { id: "glazed-pecans", name: "Glazed Pecan Halves", short: "Glazed Pecans", baseName: "Glazed Pecan Halves", size: "8 oz", price: 8.30, icon: "pecan-glaze", source: "Glazed Pecan Halves, 8 oz" },
-    { id: "toffee-cashews", name: "Butter Toffee Cashews", short: "Toffee Cashews", baseName: "Butter Toffee Cashews", size: "8 oz", price: 8.25, icon: "toffee", source: "Butter Toffee Cashews, 8 oz" },
-    { id: "almond-clusters", name: "Milk Chocolate Almond Clusters", short: "Almond Clusters", baseName: "Milk Chocolate Almond Clusters", size: "8 oz", price: 11.49, icon: "cluster", source: "Milk Chocolate Almond Clusters, 8 oz" },
-    { id: "pecan-turtles", name: "Dark Chocolate Pecan Turtles", short: "Pecan Turtles", baseName: "Dark Chocolate Pecan Turtles", size: "8 oz", price: 13.25, icon: "turtle", source: "Dark Chocolate Pecan Turtles, 8 oz" },
-    {
-      id: "saltwater-taffy",
-      name: "Saltwater Taffy",
-      short: "Taffy",
-      baseName: "Saltwater Taffy",
-      size: "8 oz",
-      price: 4.99,
-      icon: "taffy",
-      source: "Saltwater Taffy options[] in products-v2.json; flavors also listed in Rebecca's Nov 27 email",
-      variants: [
-        { id: "assorted", label: "Assorted", price: 4.99, size: "8 oz" },
-        { id: "cinnamon", label: "Cinnamon", price: 4.99, size: "8 oz" },
-        { id: "peppermint", label: "Peppermint", price: 4.99, size: "8 oz" },
-        { id: "banana", label: "Banana", price: 4.99, size: "8 oz" },
-        { id: "licorice", label: "Licorice", price: 4.99, size: "8 oz" },
-        { id: "watermelon", label: "Watermelon", price: 4.99, size: "8 oz" },
-        { id: "strawberry", label: "Strawberry", price: 4.99, size: "8 oz" },
-        { id: "vanilla-peanut-butter", label: "Vanilla Peanut Butter", price: 4.99, size: "8 oz" },
-        { id: "chocolate", label: "Chocolate", price: 4.99, size: "8 oz" },
-        { id: "lemon", label: "Lemon", price: 4.99, size: "8 oz" },
-        { id: "vanilla", label: "Vanilla", price: 4.99, size: "8 oz" }
-      ]
+  // Items, varieties and sample prices come from the shared Somis product table
+  // (products.csv -> build-products.mjs -> products.js). Nothing product-related is hard-coded here.
+  // See HOW-TO-EDIT-PRODUCTS.md.
+  const DATA = window.SOMIS_BOX || null;
+  const ITEMS = DATA && Array.isArray(DATA.items) ? DATA.items : [];
+  if (!ITEMS.length) {
+    const msg = document.getElementById("message");
+    if (msg) {
+      msg.hidden = false;
+      msg.textContent = "The product list didn't load. Please refresh the page.";
     }
-  ];
+  }
 
   const byId = Object.fromEntries(ITEMS.map((it) => [it.id, it]));
 
@@ -208,6 +109,12 @@
   let variantPending = null; // { item, index } while the kind picker is open
   let clearOpen = false;
   let trashHot = false;
+
+  function esc(t) {
+    return String(t == null ? "" : t).replace(/[&<>"]/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+    });
+  }
 
   function money(n) {
     return "$" + Number(n).toFixed(2);
@@ -724,7 +631,7 @@
       );
       btn.innerHTML =
         '<span class="icon">' + iconSVG(item.icon, 44) + "</span>" +
-        '<span class="name">' + (item.short || item.name) + "</span>" +
+        '<span class="name">' + esc(item.short || item.name) + "</span>" +
         (vlabel ? '<span class="variant">' + vlabel + "</span>" : "");
       btn.addEventListener("pointerdown", function (e) {
         if (e.button != null && e.button !== 0) return;
@@ -1017,7 +924,7 @@
     ghost.id = "drag-ghost";
     ghost.innerHTML =
       '<span class="icon">' + iconSVG(item.icon, 56) + "</span>" +
-      '<span class="name">' + item.name + "</span>";
+      '<span class="name">' + esc(item.short || item.name) + "</span>";
     ghost.style.left = x + "px";
     ghost.style.top = y + "px";
     document.body.appendChild(ghost);
@@ -1096,10 +1003,11 @@
         "aria-label",
         item.name + ", " + item.size + ", sample price " + palettePriceLabel(item)
       );
+      btn.title = item.name;
       btn.innerHTML =
         '<span class="icon">' + iconSVG(item.icon, 56) + "</span>" +
-        '<span class="name">' + item.name + "</span>" +
-        '<span class="meta">' + item.size + "</span>" +
+        '<span class="name">' + esc(item.short || item.name) + "</span>" +
+        '<span class="meta">' + esc(item.size) + "</span>" +
         '<span class="price">' + palettePriceLabel(item) + "</span>";
 
       btn.addEventListener("pointerdown", function (e) {
@@ -1331,6 +1239,8 @@
   }
 
   async function init() {
+    const limitNote = document.querySelector(".order-limit");
+    if (limitNote) limitNote.textContent = "Orders can include up to " + ORDER_BOX_LIMIT + " boxes.";
     renderPalette();
 
     const kinds = Array.from(new Set(ITEMS.map(function (it) { return it.icon; })));
