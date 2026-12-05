@@ -22,19 +22,115 @@
   let tray = []; // overflow items: { id, addedAt }
 
   // Real Somis names and catalog prices, labeled as sample prices in the UI.
+  // Confirmed variants only, from products-v2.json options[].style / size / price
+  // (cross-checked with products-v1.json, live product names, and Rebecca's Nov 27 note).
+  // Prices are sample catalog prices. Styles not in those sources are omitted.
   const ITEMS = [
-    { id: "smoked-almonds", name: "Smoked Almonds", short: "Smoked Almonds", size: "16 oz", price: 11.75, icon: "almond", source: "Almonds, Smoked, 16 oz" },
-    { id: "salted-cashews", name: "Salted Cashews", short: "Salted Cashews", size: "16 oz", price: 9.45, icon: "cashew", source: "Cashews, Salted, 16 oz" },
-    { id: "salted-pistachios", name: "Salted Pistachios", short: "Pistachios", size: "16 oz", price: 16.99, icon: "pistachio", source: "Pistachios, Salted, 16 oz" },
-    { id: "deluxe-mixed", name: "Deluxe Mixed Nuts", short: "Mixed Nuts", size: "16 oz", price: 12.45, icon: "mixed", source: "Deluxe Mixed Nuts, Salted, 16 oz" },
-    { id: "macadamias", name: "Macadamia Nuts", short: "Macadamias", size: "16 oz", price: 17.99, icon: "macadamia", source: "Macadamia Nuts, Salted, 16 oz" },
-    { id: "pecan-halves", name: "Pecan Halves", short: "Pecan Halves", size: "16 oz", price: 15.95, icon: "pecan", source: "Shelled Junior Mamoth Pecan Halves, Raw, 16 oz" },
-    { id: "glazed-walnuts", name: "Glazed Walnuts", short: "Glazed Walnuts", size: "8 oz", price: 3.99, icon: "walnut", source: "Glazed Walnuts, 8 oz" },
-    { id: "glazed-pecans", name: "Glazed Pecan Halves", short: "Glazed Pecans", size: "8 oz", price: 8.30, icon: "pecan-glaze", source: "Glazed Pecan Halves, 8 oz" },
-    { id: "toffee-cashews", name: "Butter Toffee Cashews", short: "Toffee Cashews", size: "8 oz", price: 8.25, icon: "toffee", source: "Butter Toffee Cashews, 8 oz" },
-    { id: "almond-clusters", name: "Milk Chocolate Almond Clusters", short: "Almond Clusters", size: "8 oz", price: 11.49, icon: "cluster", source: "Milk Chocolate Almond Clusters, 8 oz" },
-    { id: "pecan-turtles", name: "Dark Chocolate Pecan Turtles", short: "Pecan Turtles", size: "8 oz", price: 13.25, icon: "turtle", source: "Dark Chocolate Pecan Turtles, 8 oz" },
-    { id: "saltwater-taffy", name: "Saltwater Taffy", short: "Taffy", size: "8 oz", price: 4.99, icon: "taffy", source: "Saltwater Taffy, Assorted, 8 oz" }
+    {
+      id: "almonds",
+      name: "Almonds",
+      short: "Almonds",
+      baseName: "Almonds",
+      size: "16 oz",
+      price: 8.55,
+      icon: "almond",
+      source: "Almonds options[] in products-v2.json",
+      variants: [
+        { id: "smoked", label: "Smoked", price: 11.75, size: "16 oz" },
+        { id: "salted", label: "Roasted, salted", price: 8.75, size: "16 oz" },
+        { id: "unsalted", label: "Roasted, no salt", price: 8.75, size: "16 oz" },
+        { id: "honey-roasted", label: "Honey roasted, 8 oz", price: 6.49, size: "8 oz" },
+        { id: "raw", label: "Raw", price: 8.55, size: "16 oz" }
+      ]
+    },
+    {
+      id: "cashews",
+      name: "Cashews",
+      short: "Cashews",
+      baseName: "Cashews",
+      size: "16 oz",
+      price: 9.45,
+      icon: "cashew",
+      source: "Cashews options[] in products-v2.json",
+      variants: [
+        { id: "raw", label: "Raw", price: 9.25, size: "16 oz" },
+        { id: "salted", label: "Roasted, salted", price: 9.45, size: "16 oz" },
+        { id: "unsalted", label: "Roasted, no salt", price: 9.45, size: "16 oz" },
+        { id: "honey-roasted", label: "Honey roasted, 8 oz", price: 4.75, size: "8 oz" }
+      ]
+    },
+    {
+      id: "pistachios",
+      name: "Pistachios",
+      short: "Pistachios",
+      baseName: "Pistachios",
+      size: "16 oz",
+      price: 16.99,
+      icon: "pistachio",
+      source: "Pistachios options[] in products-v2.json (Salted / Unsalted only)",
+      variants: [
+        { id: "salted", label: "Roasted, salted", price: 16.99, size: "16 oz" },
+        { id: "unsalted", label: "Roasted, no salt", price: 16.99, size: "16 oz" }
+      ]
+    },
+    {
+      id: "deluxe-mixed",
+      name: "Deluxe Mixed Nuts",
+      short: "Mixed Nuts",
+      baseName: "Deluxe Mixed Nuts",
+      size: "16 oz",
+      price: 12.45,
+      icon: "mixed",
+      source: "Deluxe Mixed Nuts options[] in products-v2.json",
+      variants: [
+        { id: "raw", label: "Raw", price: 12.10, size: "16 oz" },
+        { id: "salted", label: "Roasted, salted", price: 12.45, size: "16 oz" },
+        { id: "unsalted", label: "Roasted, no salt", price: 12.45, size: "16 oz" }
+      ]
+    },
+    {
+      id: "macadamias",
+      name: "Macadamia Nuts",
+      short: "Macadamias",
+      baseName: "Macadamia Nuts",
+      size: "16 oz",
+      price: 17.99,
+      icon: "macadamia",
+      source: "Macadamia Nuts options[] in products-v2.json",
+      variants: [
+        { id: "salted", label: "Salted", price: 17.99, size: "16 oz" },
+        { id: "raw", label: "Raw", price: 17.99, size: "16 oz" }
+      ]
+    },
+    { id: "pecan-halves", name: "Pecan Halves", short: "Pecan Halves", baseName: "Pecan Halves", size: "16 oz", price: 15.95, icon: "pecan", source: "Shelled Junior Mamoth Pecan Halves, Raw, 16 oz" },
+    { id: "glazed-walnuts", name: "Glazed Walnuts", short: "Glazed Walnuts", baseName: "Glazed Walnuts", size: "8 oz", price: 3.99, icon: "walnut", source: "Glazed Walnuts, 8 oz" },
+    { id: "glazed-pecans", name: "Glazed Pecan Halves", short: "Glazed Pecans", baseName: "Glazed Pecan Halves", size: "8 oz", price: 8.30, icon: "pecan-glaze", source: "Glazed Pecan Halves, 8 oz" },
+    { id: "toffee-cashews", name: "Butter Toffee Cashews", short: "Toffee Cashews", baseName: "Butter Toffee Cashews", size: "8 oz", price: 8.25, icon: "toffee", source: "Butter Toffee Cashews, 8 oz" },
+    { id: "almond-clusters", name: "Milk Chocolate Almond Clusters", short: "Almond Clusters", baseName: "Milk Chocolate Almond Clusters", size: "8 oz", price: 11.49, icon: "cluster", source: "Milk Chocolate Almond Clusters, 8 oz" },
+    { id: "pecan-turtles", name: "Dark Chocolate Pecan Turtles", short: "Pecan Turtles", baseName: "Dark Chocolate Pecan Turtles", size: "8 oz", price: 13.25, icon: "turtle", source: "Dark Chocolate Pecan Turtles, 8 oz" },
+    {
+      id: "saltwater-taffy",
+      name: "Saltwater Taffy",
+      short: "Taffy",
+      baseName: "Saltwater Taffy",
+      size: "8 oz",
+      price: 4.99,
+      icon: "taffy",
+      source: "Saltwater Taffy options[] in products-v2.json; flavors also listed in Rebecca's Nov 27 email",
+      variants: [
+        { id: "assorted", label: "Assorted", price: 4.99, size: "8 oz" },
+        { id: "cinnamon", label: "Cinnamon", price: 4.99, size: "8 oz" },
+        { id: "peppermint", label: "Peppermint", price: 4.99, size: "8 oz" },
+        { id: "banana", label: "Banana", price: 4.99, size: "8 oz" },
+        { id: "licorice", label: "Licorice", price: 4.99, size: "8 oz" },
+        { id: "watermelon", label: "Watermelon", price: 4.99, size: "8 oz" },
+        { id: "strawberry", label: "Strawberry", price: 4.99, size: "8 oz" },
+        { id: "vanilla-peanut-butter", label: "Vanilla Peanut Butter", price: 4.99, size: "8 oz" },
+        { id: "chocolate", label: "Chocolate", price: 4.99, size: "8 oz" },
+        { id: "lemon", label: "Lemon", price: 4.99, size: "8 oz" },
+        { id: "vanilla", label: "Vanilla", price: 4.99, size: "8 oz" }
+      ]
+    }
   ];
 
   const byId = Object.fromEntries(ITEMS.map((it) => [it.id, it]));
@@ -103,15 +199,44 @@
   let layout = layoutForSize(currentSize);
   let SLOT_R = layout.radius;
   let SLOT_POS = layout.positions;
-  let slots = Array(currentSize).fill(null); // { id, group } | null
+  let slots = Array(currentSize).fill(null); // { id, group, addedAt, variant } | null
 
   let stage, boxLayer, itemLayer, highlight, fullBadge;
   let iconImages = {};
   let dragging = null;
   let animating = false;
+  let variantPending = null; // { item, index } while the kind picker is open
+  let trashHot = false;
 
   function money(n) {
-    return "$" + n.toFixed(2);
+    return "$" + Number(n).toFixed(2);
+  }
+
+  function copyVariant(v) {
+    if (!v) return null;
+    return { id: v.id, label: v.label, price: v.price, size: v.size };
+  }
+
+  function hasVariants(item) {
+    return !!(item && item.variants && item.variants.length);
+  }
+
+  function entryPrice(entry) {
+    if (entry && entry.variant && typeof entry.variant.price === "number") return entry.variant.price;
+    const item = entry && byId[entry.id];
+    return item ? item.price : 0;
+  }
+
+  function palettePriceLabel(item) {
+    if (!hasVariants(item)) return money(item.price);
+    let min = item.variants[0].price;
+    let max = min;
+    item.variants.forEach(function (v) {
+      if (v.price < min) min = v.price;
+      if (v.price > max) max = v.price;
+    });
+    if (min === max) return money(min);
+    return "from " + money(min);
   }
 
   function iconSVG(kind, size) {
@@ -206,7 +331,7 @@
 
   function runningTotal() {
     return slots.reduce(function (sum, s) {
-      return s ? sum + byId[s.id].price : sum;
+      return s ? sum + entryPrice(s) : sum;
     }, 0);
   }
 
@@ -245,11 +370,19 @@
     return { x: r.left + t.x, y: r.top + t.y };
   }
 
+  function trashCenter() {
+    const el = document.getElementById("trash-can");
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2, width: r.width, height: r.height };
+  }
+
   function currentState() {
+    const filled = slots.filter(Boolean);
     return {
       ready: !!stage,
       count: filledCount(),
-      items: slots.filter(Boolean).map(function (s) { return s.id; }),
+      items: filled.map(function (s) { return s.id; }),
       total: runningTotal(),
       size: currentSize,
       max: currentSize,
@@ -259,8 +392,30 @@
       tray: tray.map(function (x) { return x.id; }),
       trayCount: tray.length,
       trayTotal: tray.reduce(function (sum, x) {
-        return sum + (byId[x.id] ? byId[x.id].price : 0);
-      }, 0)
+        return sum + entryPrice(x);
+      }, 0),
+      itemDetails: filled.map(function (s) {
+        return {
+          id: s.id,
+          variant: s.variant ? s.variant.id : null,
+          variantLabel: s.variant ? s.variant.label : null,
+          price: entryPrice(s)
+        };
+      }),
+      trayDetails: tray.map(function (x) {
+        return {
+          id: x.id,
+          variant: x.variant ? x.variant.id : null,
+          variantLabel: x.variant ? x.variant.label : null,
+          price: entryPrice(x)
+        };
+      }),
+      variantOpen: !!variantPending,
+      variantTitle: variantPending
+        ? ("Which kind of " + (variantPending.item.baseName || variantPending.item.name) + "?")
+        : "",
+      trashHot: trashHot,
+      trashCenter: trashCenter()
     };
   }
 
@@ -292,6 +447,38 @@
     if (!el || el.hidden) return false;
     const r = el.getBoundingClientRect();
     return clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom;
+  }
+
+  function isInsideTrash(clientX, clientY) {
+    const el = document.getElementById("trash-can");
+    if (!el) return false;
+    const r = el.getBoundingClientRect();
+    const pad = 8;
+    return (
+      clientX >= r.left - pad &&
+      clientX <= r.right + pad &&
+      clientY >= r.top - pad &&
+      clientY <= r.bottom + pad
+    );
+  }
+
+  function setTrashHot(on) {
+    const next = !!on;
+    if (trashHot === next) {
+      const el = document.getElementById("trash-can");
+      if (el) el.classList.toggle("is-hot", next);
+      return;
+    }
+    trashHot = next;
+    const el = document.getElementById("trash-can");
+    if (el) el.classList.toggle("is-hot", next);
+    publishState();
+  }
+
+  function groupClientPos(group) {
+    const abs = group.getAbsolutePosition();
+    const r = stage.container().getBoundingClientRect();
+    return { x: r.left + abs.x, y: r.top + abs.y };
   }
 
   function nearestSlot(clientX, clientY) {
@@ -342,19 +529,21 @@
     boxLayer.batchDraw();
   }
 
-  function addItemToSlot(item, index, addedAt, quiet) {
+  function addItemToSlot(item, index, addedAt, quiet, variant) {
     if (index < 0 || slots[index]) return false;
     const pos = SLOT_POS[index];
     const img = iconImages[item.icon];
+    const chosen = copyVariant(variant);
     const group = new Konva.Group({
       x: pos.x,
       y: pos.y,
-      draggable: true,
+      draggable: !variantPending,
       name: "packed-item",
       itemId: item.id
     });
 
     const iconSize = Math.min(64, Math.round(SLOT_R * 1.4));
+    const iconLift = chosen ? 10 : 6;
     group.add(new Konva.Circle({
       radius: SLOT_R - 4,
       fill: "#fff8ea",
@@ -367,39 +556,69 @@
       group.add(new Konva.Image({
         image: img,
         x: -iconSize / 2,
-        y: -iconSize / 2 - 6,
+        y: -iconSize / 2 - iconLift,
         width: iconSize,
         height: iconSize
       }));
     }
 
-    const showLabel = (boxLayer.scaleX() || 1) >= 0.7;
+    const showName = (boxLayer.scaleX() || 1) >= 0.7 && !chosen;
     group.add(new Konva.Text({
       text: item.short || item.name,
-      y: 26,
-      width: 100,
-      x: -50,
+      y: chosen ? 14 : 26,
+      width: 108,
+      x: -54,
       align: "center",
-      fontSize: 11,
+      fontSize: 10,
       fontFamily: "Poppins, system-ui, sans-serif",
       fontStyle: "600",
       fill: "#2A1806",
-      visible: showLabel,
-      name: "slot-label"
+      visible: showName,
+      name: "slot-label",
+      listening: false
     }));
+
+    if (chosen) {
+      group.add(new Konva.Text({
+        text: chosen.label,
+        y: 22,
+        width: 108,
+        x: -54,
+        align: "center",
+        fontSize: 10,
+        fontFamily: "Poppins, system-ui, sans-serif",
+        fontStyle: "600",
+        fill: "#4A2C0B",
+        name: "variant-label",
+        listening: false
+      }));
+    }
 
     group.setAttr("didDrag", false);
 
     group.on("dragstart", function () {
+      if (variantPending) {
+        group.stopDrag();
+        return;
+      }
       group.setAttr("didDrag", true);
       group.moveToTop();
     });
 
+    group.on("dragmove", function () {
+      const c = groupClientPos(group);
+      setTrashHot(isInsideTrash(c.x, c.y));
+    });
+
     group.on("dragend", function () {
-      const abs = group.getAbsolutePosition();
-      const r = stage.container().getBoundingClientRect();
-      const clientX = r.left + abs.x;
-      const clientY = r.top + abs.y;
+      const c = groupClientPos(group);
+      const clientX = c.x;
+      const clientY = c.y;
+      setTrashHot(false);
+      if (isInsideTrash(clientX, clientY)) {
+        removeFromSlot(index);
+        return;
+      }
       if (isInsideTray(clientX, clientY)) {
         moveSlotToTray(index);
         return;
@@ -411,6 +630,7 @@
     });
 
     group.on("click tap", function () {
+      if (variantPending) return;
       if (group.getAttr("didDrag")) return;
       removeFromSlot(index);
     });
@@ -418,7 +638,7 @@
     const seq = addedAt != null ? addedAt : (++addSeq);
     if (seq > addSeq) addSeq = seq;
     itemLayer.add(group);
-    slots[index] = { id: item.id, group: group, addedAt: seq };
+    slots[index] = { id: item.id, group: group, addedAt: seq, variant: chosen };
     itemLayer.batchDraw();
     if (!quiet) updateChrome();
     return true;
@@ -449,7 +669,7 @@
   function moveSlotToTray(index) {
     const entry = slots[index];
     if (!entry) return;
-    const rec = { id: entry.id, addedAt: entry.addedAt };
+    const rec = { id: entry.id, addedAt: entry.addedAt, variant: copyVariant(entry.variant) };
     entry.group.destroy();
     slots[index] = null;
     tray.push(rec);
@@ -468,7 +688,7 @@
   function returnTrayToBox(quiet) {
     while (tray.length && firstEmpty() >= 0) {
       const rec = tray.shift();
-      addItemToSlot(byId[rec.id], firstEmpty(), rec.addedAt, true);
+      addItemToSlot(byId[rec.id], firstEmpty(), rec.addedAt, true, rec.variant);
     }
     if (!quiet) {
       renderTray();
@@ -495,10 +715,15 @@
       btn.className = "tray-item";
       btn.dataset.trayIndex = String(i);
       btn.dataset.item = item.id;
-      btn.setAttribute("aria-label", item.name + " in the didn't-fit tray");
+      const vlabel = rec.variant ? rec.variant.label : "";
+      btn.setAttribute(
+        "aria-label",
+        item.name + (vlabel ? ", " + vlabel : "") + " in the didn't-fit tray"
+      );
       btn.innerHTML =
         '<span class="icon">' + iconSVG(item.icon, 44) + "</span>" +
-        '<span class="name">' + (item.short || item.name) + "</span>";
+        '<span class="name">' + (item.short || item.name) + "</span>" +
+        (vlabel ? '<span class="variant">' + vlabel + "</span>" : "");
       btn.addEventListener("pointerdown", function (e) {
         if (e.button != null && e.button !== 0) return;
         e.preventDefault();
@@ -532,6 +757,7 @@
   }
 
   function startTrayDrag(btn, rec, e) {
+    if (variantPending) return;
     if (dragging) return;
     const startX = e.clientX;
     const startY = e.clientY;
@@ -559,11 +785,17 @@
         dragging.ghost.style.left = ev.clientX + "px";
         dragging.ghost.style.top = ev.clientY + "px";
       }
-      if (dragging.moved && isInsideBox(ev.clientX, ev.clientY)) {
-        if (firstEmpty() >= 0) showHighlight(nearestEmptySlot(ev.clientX, ev.clientY));
-        else showHighlight(nearestSlot(ev.clientX, ev.clientY));
-      } else {
+      if (dragging.moved && isInsideTrash(ev.clientX, ev.clientY)) {
         showHighlight(-1);
+        setTrashHot(true);
+      } else {
+        setTrashHot(false);
+        if (dragging.moved && isInsideBox(ev.clientX, ev.clientY)) {
+          if (firstEmpty() >= 0) showHighlight(nearestEmptySlot(ev.clientX, ev.clientY));
+          else showHighlight(nearestSlot(ev.clientX, ev.clientY));
+        } else {
+          showHighlight(-1);
+        }
       }
     }
 
@@ -578,10 +810,15 @@
       btn.style.opacity = "";
       dragging = null;
       showHighlight(-1);
+      setTrashHot(false);
       window.removeEventListener("pointermove", onMove, true);
       window.removeEventListener("pointerup", onUp, true);
       window.removeEventListener("pointercancel", onUp, true);
       if (!moved) {
+        removeTrayItem(idx);
+        return;
+      }
+      if (isInsideTrash(x, y)) {
         removeTrayItem(idx);
         return;
       }
@@ -602,7 +839,7 @@
     if (empty >= 0) {
       const dest = nearestEmptySlot(clientX, clientY);
       tray.splice(trayIndex, 1);
-      addItemToSlot(item, dest, rec.addedAt, true);
+      addItemToSlot(item, dest, rec.addedAt, true, rec.variant);
       renderTray();
       updateChrome();
       return;
@@ -610,17 +847,22 @@
     // Box is full: swap with the occupied slot under the pointer.
     const dest = nearestSlot(clientX, clientY);
     if (dest < 0 || !slots[dest]) return;
-    const outgoing = { id: slots[dest].id, addedAt: slots[dest].addedAt };
+    const outgoing = {
+      id: slots[dest].id,
+      addedAt: slots[dest].addedAt,
+      variant: copyVariant(slots[dest].variant)
+    };
     slots[dest].group.destroy();
     slots[dest] = null;
     tray.splice(trayIndex, 1);
-    addItemToSlot(item, dest, rec.addedAt, true);
+    addItemToSlot(item, dest, rec.addedAt, true, rec.variant);
     tray.push(outgoing);
     renderTray();
     updateChrome();
   }
 
   function tryAddFromPointer(item, clientX, clientY) {
+    if (variantPending) return false;
     if (filledCount() >= currentSize) {
       const msg = document.getElementById("message");
       msg.hidden = false;
@@ -632,7 +874,69 @@
     }
     if (!isInsideBox(clientX, clientY)) return false;
     const index = nearestEmptySlot(clientX, clientY);
+    if (hasVariants(item)) {
+      openVariantPicker(item, index);
+      return true;
+    }
     return addItemToSlot(item, index);
+  }
+
+  function setPackedDraggable(on) {
+    slots.forEach(function (s) {
+      if (s && s.group) s.group.draggable(!!on);
+    });
+    if (itemLayer) itemLayer.batchDraw();
+  }
+
+  function openVariantPicker(item, index) {
+    variantPending = { item: item, index: index };
+    const modal = document.getElementById("variant-modal");
+    const title = document.getElementById("variant-title");
+    const choices = document.getElementById("variant-choices");
+    const base = item.baseName || item.name;
+    title.textContent = "Which kind of " + base + "?";
+    choices.innerHTML = "";
+    item.variants.forEach(function (v) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "variant-choice";
+      btn.dataset.variant = v.id;
+      btn.textContent = v.label + " · " + money(v.price);
+      btn.addEventListener("click", function () {
+        confirmVariant(v);
+      });
+      choices.appendChild(btn);
+    });
+    modal.hidden = false;
+    document.body.classList.add("variant-open");
+    setPackedDraggable(false);
+    publishState();
+    const first = choices.querySelector("button");
+    if (first) first.focus();
+  }
+
+  function hideVariantPicker() {
+    variantPending = null;
+    const modal = document.getElementById("variant-modal");
+    if (modal) modal.hidden = true;
+    document.body.classList.remove("variant-open");
+    setPackedDraggable(true);
+    publishState();
+  }
+
+  function confirmVariant(v) {
+    const pending = variantPending;
+    if (!pending) return;
+    const item = pending.item;
+    const index = pending.index;
+    hideVariantPicker();
+    if (index == null || slots[index]) return;
+    addItemToSlot(item, index, null, false, v);
+  }
+
+  function cancelVariant() {
+    if (!variantPending) return;
+    hideVariantPicker();
   }
 
   function createGhost(item, x, y) {
@@ -648,6 +952,7 @@
   }
 
   function startPaletteDrag(item, e) {
+    if (variantPending) return;
     if (dragging) return;
     dragging = { item: item, pointerId: e.pointerId, ghost: createGhost(item, e.clientX, e.clientY) };
 
@@ -693,13 +998,13 @@
       btn.dataset.item = item.id;
       btn.setAttribute(
         "aria-label",
-        item.name + ", " + item.size + ", sample price " + money(item.price)
+        item.name + ", " + item.size + ", sample price " + palettePriceLabel(item)
       );
       btn.innerHTML =
         '<span class="icon">' + iconSVG(item.icon, 56) + "</span>" +
         '<span class="name">' + item.name + "</span>" +
         '<span class="meta">' + item.size + "</span>" +
-        '<span class="price">' + money(item.price) + "</span>";
+        '<span class="price">' + palettePriceLabel(item) + "</span>";
 
       btn.addEventListener("pointerdown", function (e) {
         if (e.button != null && e.button !== 0) return;
@@ -752,10 +1057,10 @@
     }
 
     keepers.forEach(function (e, i) {
-      addItemToSlot(byId[e.id], i, e.addedAt, true);
+      addItemToSlot(byId[e.id], i, e.addedAt, true, e.variant);
     });
     overflow.forEach(function (e) {
-      tray.push({ id: e.id, addedAt: e.addedAt });
+      tray.push({ id: e.id, addedAt: e.addedAt, variant: copyVariant(e.variant) });
     });
     // Growing: pull tray items back into free slots, in tray order.
     if (next > prevSize) {
@@ -772,6 +1077,7 @@
   // Shrink below the current count: last-added overflow slides into the tray.
   // Grow: tray items auto-fill free slots, in order, until the box is full.
   function requestSizeChange(next) {
+    if (variantPending) return;
     next = Number(next);
     if (next === currentSize) return;
     applySize(next);
@@ -917,7 +1223,12 @@
     wrap.style.height = h + "px";
     const showLabel = scale >= 0.7;
     itemLayer.find(".slot-label").forEach(function (node) {
-      node.visible(showLabel);
+      const parent = node.getParent();
+      const hasVariant = parent && parent.findOne(".variant-label");
+      node.visible(showLabel && !hasVariant);
+    });
+    itemLayer.find(".variant-label").forEach(function (node) {
+      node.visible(true);
     });
     stage.batchDraw();
     publishState();
@@ -953,7 +1264,21 @@
       if (dragging) e.preventDefault();
     }, { passive: false });
 
-    document.getElementById("clear-btn").addEventListener("click", clearBox);
+    document.getElementById("clear-btn").addEventListener("click", function () {
+      if (variantPending) return;
+      clearBox();
+    });
+
+    const variantModal = document.getElementById("variant-modal");
+    document.getElementById("variant-cancel").addEventListener("click", cancelVariant);
+    variantModal.addEventListener("click", function (e) {
+      if (e.target && e.target.getAttribute("data-variant-dismiss")) {
+        cancelVariant();
+      }
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") cancelVariant();
+    });
 
     document.querySelectorAll(".size-btn").forEach(function (btn) {
       btn.addEventListener("click", function () {
