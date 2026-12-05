@@ -8,7 +8,18 @@
 (function () {
   "use strict";
 
-  const MAX = 8;
+  const BOX_SIZES = [
+    { count: 3, label: "3 items", caption: "Mini Snack Pack size" },
+    { count: 5, label: "5 items", caption: "Snack Pack / Fruit / Combo" },
+    { count: 8, label: "8 items", caption: "Gourmet size" },
+    { count: 10, label: "10 items", caption: "VIP size" }
+  ];
+
+  const DEFAULT_SIZE = 5; // Snack Pack / Fruit / Combo; capacity always follows the selected size
+  const ORDER_BOX_LIMIT = 8; // per-order limit on the number of boxes, not items in a box
+  let currentSize = DEFAULT_SIZE;
+  let addSeq = 0;
+  let tray = []; // overflow items: { id, addedAt }
 
   // Real Somis names and catalog prices, labeled as sample prices in the UI.
   const ITEMS = [
@@ -30,28 +41,74 @@
 
   const DESIGN_W = 640;
   const DESIGN_H = 540;
-  const SLOT_R = 48;
 
-  // Slot centers in design coordinates (inner tray of the gift box).
-  const SLOT_POS = (function () {
-    const originX = 148;
-    const originY = 228;
-    const gapX = 114;
-    const gapY = 122;
+  function layoutForSize(n) {
+    const cx = 320;
+    const cy = 310;
+    if (n === 3) {
+      const r = 58;
+      const gap = 140;
+      return {
+        radius: r,
+        positions: [-1, 0, 1].map(function (i) { return { x: cx + i * gap, y: cy }; })
+      };
+    }
+    if (n === 5) {
+      // 3 over 2, so it still fits a phone width
+      const r = 50;
+      const gapX = 128;
+      const gapY = 124;
+      const topY = cy - gapY / 2;
+      const botY = cy + gapY / 2;
+      return {
+        radius: r,
+        positions: [
+          { x: cx - gapX, y: topY },
+          { x: cx, y: topY },
+          { x: cx + gapX, y: topY },
+          { x: cx - gapX / 2, y: botY },
+          { x: cx + gapX / 2, y: botY }
+        ]
+      };
+    }
+    if (n === 8) {
+      const r = 48;
+      const gapX = 114;
+      const gapY = 122;
+      const originX = cx - 1.5 * gapX;
+      const originY = cy - gapY / 2;
+      const pts = [];
+      for (let row = 0; row < 2; row++) {
+        for (let col = 0; col < 4; col++) {
+          pts.push({ x: originX + col * gapX, y: originY + row * gapY });
+        }
+      }
+      return { radius: r, positions: pts };
+    }
+    // 10: 5x2
+    const r = 40;
+    const gapX = 88;
+    const gapY = 118;
+    const originX = cx - 2 * gapX;
+    const originY = cy - gapY / 2;
     const pts = [];
-    for (let r = 0; r < 2; r++) {
-      for (let c = 0; c < 4; c++) {
-        pts.push({ x: originX + c * gapX, y: originY + r * gapY });
+    for (let row = 0; row < 2; row++) {
+      for (let col = 0; col < 5; col++) {
+        pts.push({ x: originX + col * gapX, y: originY + row * gapY });
       }
     }
-    return pts;
-  })();
+    return { radius: r, positions: pts };
+  }
 
-  const slots = Array(MAX).fill(null); // { id, group } | null
+  let layout = layoutForSize(currentSize);
+  let SLOT_R = layout.radius;
+  let SLOT_POS = layout.positions;
+  let slots = Array(currentSize).fill(null); // { id, group } | null
 
   let stage, boxLayer, itemLayer, highlight, fullBadge;
   let iconImages = {};
   let dragging = null;
+  let animating = false;
 
   function money(n) {
     return "$" + n.toFixed(2);
@@ -155,22 +212,27 @@
 
   function updateChrome() {
     const n = filledCount();
-    document.getElementById("counter").textContent = n + " of " + MAX + " items";
+    const left = currentSize - n;
+    const spotWord = left === 1 ? "spot" : "spots";
+    document.getElementById("counter").textContent =
+      n + " of " + currentSize + " items · " + left + " " + spotWord + " left";
     document.getElementById("total").textContent = money(runningTotal());
     const fill = document.getElementById("meter-fill");
-    fill.style.width = (n / MAX) * 100 + "%";
-    fill.classList.toggle("full", n === MAX);
+    fill.style.width = (n / currentSize) * 100 + "%";
+    fill.classList.toggle("full", n === currentSize);
 
     const msg = document.getElementById("message");
-    if (n === MAX) {
+    if (n === currentSize) {
       msg.hidden = false;
-      msg.textContent = "This box is full — 8 items is the limit. Drag one out or tap it to make room.";
+      msg.textContent =
+        "This box is full (" + n + " of " + currentSize +
+        "). Remove an item or pick a bigger box.";
     } else {
       msg.hidden = true;
       msg.textContent = "";
     }
 
-    if (fullBadge) fullBadge.visible(n === MAX);
+    if (fullBadge) fullBadge.visible(n === currentSize);
     if (boxLayer) boxLayer.batchDraw();
     if (itemLayer) itemLayer.batchDraw();
     publishState();
@@ -189,9 +251,16 @@
       count: filledCount(),
       items: slots.filter(Boolean).map(function (s) { return s.id; }),
       total: runningTotal(),
-      full: filledCount() === MAX,
+      size: currentSize,
+      max: currentSize,
+      full: filledCount() === currentSize,
       message: document.getElementById("message").textContent,
-      slotCenters: stage ? SLOT_POS.map(designToPage) : []
+      slotCenters: stage ? SLOT_POS.map(designToPage) : [],
+      tray: tray.map(function (x) { return x.id; }),
+      trayCount: tray.length,
+      trayTotal: tray.reduce(function (sum, x) {
+        return sum + (byId[x.id] ? byId[x.id].price : 0);
+      }, 0)
     };
   }
 
@@ -216,6 +285,30 @@
     }
     const p = pageToDesign(clientX, clientY);
     return p.x >= 70 && p.x <= 570 && p.y >= 115 && p.y <= 500;
+  }
+
+  function isInsideTray(clientX, clientY) {
+    const el = document.getElementById("hold-tray");
+    if (!el || el.hidden) return false;
+    const r = el.getBoundingClientRect();
+    return clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom;
+  }
+
+  function nearestSlot(clientX, clientY) {
+    if (!SLOT_POS.length) return -1;
+    const p = pageToDesign(clientX, clientY);
+    let best = 0;
+    let bestD = Infinity;
+    for (let i = 0; i < SLOT_POS.length; i++) {
+      const dx = SLOT_POS[i].x - p.x;
+      const dy = SLOT_POS[i].y - p.y;
+      const d = dx * dx + dy * dy;
+      if (d < bestD) {
+        bestD = d;
+        best = i;
+      }
+    }
+    return best;
   }
 
   function nearestEmptySlot(clientX, clientY) {
@@ -249,7 +342,7 @@
     boxLayer.batchDraw();
   }
 
-  function addItemToSlot(item, index) {
+  function addItemToSlot(item, index, addedAt, quiet) {
     if (index < 0 || slots[index]) return false;
     const pos = SLOT_POS[index];
     const img = iconImages[item.icon];
@@ -261,6 +354,7 @@
       itemId: item.id
     });
 
+    const iconSize = Math.min(64, Math.round(SLOT_R * 1.4));
     group.add(new Konva.Circle({
       radius: SLOT_R - 4,
       fill: "#fff8ea",
@@ -272,10 +366,10 @@
     if (img) {
       group.add(new Konva.Image({
         image: img,
-        x: -32,
-        y: -40,
-        width: 64,
-        height: 64
+        x: -iconSize / 2,
+        y: -iconSize / 2 - 6,
+        width: iconSize,
+        height: iconSize
       }));
     }
 
@@ -306,8 +400,8 @@
       const r = stage.container().getBoundingClientRect();
       const clientX = r.left + abs.x;
       const clientY = r.top + abs.y;
-      if (!isInsideBox(clientX, clientY)) {
-        removeFromSlot(index);
+      if (isInsideTray(clientX, clientY)) {
+        moveSlotToTray(index);
         return;
       }
       // Snap back into the same well (still in the box).
@@ -321,10 +415,12 @@
       removeFromSlot(index);
     });
 
+    const seq = addedAt != null ? addedAt : (++addSeq);
+    if (seq > addSeq) addSeq = seq;
     itemLayer.add(group);
-    slots[index] = { id: item.id, group: group };
+    slots[index] = { id: item.id, group: group, addedAt: seq };
     itemLayer.batchDraw();
-    updateChrome();
+    if (!quiet) updateChrome();
     return true;
   }
 
@@ -344,15 +440,193 @@
         slots[i] = null;
       }
     });
-    itemLayer.batchDraw();
+    tray = [];
+    if (itemLayer) itemLayer.batchDraw();
+    renderTray();
+    updateChrome();
+  }
+
+  function moveSlotToTray(index) {
+    const entry = slots[index];
+    if (!entry) return;
+    const rec = { id: entry.id, addedAt: entry.addedAt };
+    entry.group.destroy();
+    slots[index] = null;
+    tray.push(rec);
+    if (itemLayer) itemLayer.batchDraw();
+    renderTray();
+    updateChrome();
+  }
+
+  function removeTrayItem(index) {
+    if (index < 0 || index >= tray.length) return;
+    tray.splice(index, 1);
+    renderTray();
+    updateChrome();
+  }
+
+  function returnTrayToBox(quiet) {
+    while (tray.length && firstEmpty() >= 0) {
+      const rec = tray.shift();
+      addItemToSlot(byId[rec.id], firstEmpty(), rec.addedAt, true);
+    }
+    if (!quiet) {
+      renderTray();
+      updateChrome();
+    }
+  }
+
+  function renderTray() {
+    const root = document.getElementById("hold-tray");
+    const list = document.getElementById("tray-items");
+    if (!root || !list) return;
+    if (!tray.length) {
+      root.hidden = true;
+      list.innerHTML = "";
+      return;
+    }
+    root.hidden = false;
+    list.innerHTML = "";
+    tray.forEach(function (rec, i) {
+      const item = byId[rec.id];
+      if (!item) return;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "tray-item";
+      btn.dataset.trayIndex = String(i);
+      btn.dataset.item = item.id;
+      btn.setAttribute("aria-label", item.name + " in the didn't-fit tray");
+      btn.innerHTML =
+        '<span class="icon">' + iconSVG(item.icon, 44) + "</span>" +
+        '<span class="name">' + (item.short || item.name) + "</span>";
+      btn.addEventListener("pointerdown", function (e) {
+        if (e.button != null && e.button !== 0) return;
+        e.preventDefault();
+        startTrayDrag(btn, rec, e);
+      });
+      list.appendChild(btn);
+    });
+  }
+
+  function animateOverflowToTray(fromList) {
+    if (!fromList || !fromList.length) return;
+    const els = document.querySelectorAll("#tray-items .tray-item");
+    const start = els.length - fromList.length;
+    fromList.forEach(function (m, i) {
+      const el = els[start + i];
+      if (!el) return;
+      const to = el.getBoundingClientRect();
+      const dx = m.x - (to.left + to.width / 2);
+      const dy = m.y - (to.top + to.height / 2);
+      el.style.transition = "none";
+      el.style.transform = "translate(" + dx + "px, " + dy + "px)";
+      el.getBoundingClientRect();
+      el.style.transition = "transform 0.4s ease";
+      el.style.transform = "translate(0, 0)";
+      el.addEventListener("transitionend", function done() {
+        el.style.transition = "";
+        el.style.transform = "";
+        el.removeEventListener("transitionend", done);
+      });
+    });
+  }
+
+  function startTrayDrag(btn, rec, e) {
+    if (dragging) return;
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const trayIndex = Number(btn.dataset.trayIndex);
+    dragging = {
+      kind: "tray",
+      rec: rec,
+      trayIndex: trayIndex,
+      pointerId: e.pointerId,
+      ghost: null,
+      moved: false
+    };
+
+    function onMove(ev) {
+      if (!dragging || ev.pointerId !== dragging.pointerId) return;
+      ev.preventDefault();
+      const dx = ev.clientX - startX;
+      const dy = ev.clientY - startY;
+      if (!dragging.moved && (dx * dx + dy * dy) > 64) {
+        dragging.moved = true;
+        dragging.ghost = createGhost(byId[rec.id], ev.clientX, ev.clientY);
+        btn.style.opacity = "0.35";
+      }
+      if (dragging.ghost) {
+        dragging.ghost.style.left = ev.clientX + "px";
+        dragging.ghost.style.top = ev.clientY + "px";
+      }
+      if (dragging.moved && isInsideBox(ev.clientX, ev.clientY)) {
+        if (firstEmpty() >= 0) showHighlight(nearestEmptySlot(ev.clientX, ev.clientY));
+        else showHighlight(nearestSlot(ev.clientX, ev.clientY));
+      } else {
+        showHighlight(-1);
+      }
+    }
+
+    function onUp(ev) {
+      if (!dragging || ev.pointerId !== dragging.pointerId) return;
+      ev.preventDefault();
+      const moved = dragging.moved;
+      const idx = dragging.trayIndex;
+      const x = ev.clientX;
+      const y = ev.clientY;
+      if (dragging.ghost) dragging.ghost.remove();
+      btn.style.opacity = "";
+      dragging = null;
+      showHighlight(-1);
+      window.removeEventListener("pointermove", onMove, true);
+      window.removeEventListener("pointerup", onUp, true);
+      window.removeEventListener("pointercancel", onUp, true);
+      if (!moved) {
+        removeTrayItem(idx);
+        return;
+      }
+      dropTrayItemOnBox(idx, x, y);
+    }
+
+    window.addEventListener("pointermove", onMove, true);
+    window.addEventListener("pointerup", onUp, true);
+    window.addEventListener("pointercancel", onUp, true);
+  }
+
+  function dropTrayItemOnBox(trayIndex, clientX, clientY) {
+    if (trayIndex < 0 || trayIndex >= tray.length) return;
+    if (!isInsideBox(clientX, clientY)) return;
+    const rec = tray[trayIndex];
+    const item = byId[rec.id];
+    const empty = firstEmpty();
+    if (empty >= 0) {
+      const dest = nearestEmptySlot(clientX, clientY);
+      tray.splice(trayIndex, 1);
+      addItemToSlot(item, dest, rec.addedAt, true);
+      renderTray();
+      updateChrome();
+      return;
+    }
+    // Box is full: swap with the occupied slot under the pointer.
+    const dest = nearestSlot(clientX, clientY);
+    if (dest < 0 || !slots[dest]) return;
+    const outgoing = { id: slots[dest].id, addedAt: slots[dest].addedAt };
+    slots[dest].group.destroy();
+    slots[dest] = null;
+    tray.splice(trayIndex, 1);
+    addItemToSlot(item, dest, rec.addedAt, true);
+    tray.push(outgoing);
+    renderTray();
     updateChrome();
   }
 
   function tryAddFromPointer(item, clientX, clientY) {
-    if (filledCount() >= MAX) {
+    if (filledCount() >= currentSize) {
       const msg = document.getElementById("message");
       msg.hidden = false;
-      msg.textContent = "This box is full — 8 items is the limit. Drag one out or tap it to make room.";
+      msg.textContent =
+        "This box is full (" + currentSize + " of " + currentSize +
+        "). Remove an item or pick a bigger box.";
       publishState();
       return false;
     }
@@ -382,7 +656,7 @@
       ev.preventDefault();
       dragging.ghost.style.left = ev.clientX + "px";
       dragging.ghost.style.top = ev.clientY + "px";
-      if (filledCount() < MAX && isInsideBox(ev.clientX, ev.clientY)) {
+      if (filledCount() < currentSize && isInsideBox(ev.clientX, ev.clientY)) {
         showHighlight(nearestEmptySlot(ev.clientX, ev.clientY));
       } else {
         showHighlight(-1);
@@ -435,6 +709,72 @@
 
       root.appendChild(btn);
     });
+  }
+
+  function updateSizeButtons() {
+    document.querySelectorAll(".size-btn").forEach(function (btn) {
+      const selected = Number(btn.dataset.size) === currentSize;
+      btn.classList.toggle("is-selected", selected);
+      btn.setAttribute("aria-pressed", selected ? "true" : "false");
+    });
+  }
+
+  function applySize(next) {
+    next = Number(next);
+    const prevSize = currentSize;
+    const packed = slots.filter(Boolean).slice().sort(function (a, b) {
+      return a.addedAt - b.addedAt;
+    });
+    const keepers = packed.slice(0, next);
+    const overflow = packed.slice(next);
+    const overflowFrom = overflow.map(function (e) {
+      const abs = e.group.getAbsolutePosition();
+      const r = stage.container().getBoundingClientRect();
+      return { id: e.id, x: r.left + abs.x, y: r.top + abs.y };
+    });
+
+    slots.forEach(function (_, i) {
+      if (slots[i]) {
+        slots[i].group.destroy();
+        slots[i] = null;
+      }
+    });
+    if (itemLayer) itemLayer.destroyChildren();
+
+    currentSize = next;
+    layout = layoutForSize(currentSize);
+    SLOT_R = layout.radius;
+    SLOT_POS = layout.positions;
+    slots = Array(currentSize).fill(null);
+    if (boxLayer) {
+      drawBox();
+      resizeStage();
+    }
+
+    keepers.forEach(function (e, i) {
+      addItemToSlot(byId[e.id], i, e.addedAt, true);
+    });
+    overflow.forEach(function (e) {
+      tray.push({ id: e.id, addedAt: e.addedAt });
+    });
+    // Growing: pull tray items back into free slots, in tray order.
+    if (next > prevSize) {
+      returnTrayToBox(true);
+    }
+
+    updateSizeButtons();
+    renderTray();
+    updateChrome();
+    animateOverflowToTray(overflowFrom);
+  }
+
+  // Size switch: never confirms, never empties the customer's picks.
+  // Shrink below the current count: last-added overflow slides into the tray.
+  // Grow: tray items auto-fill free slots, in order, until the box is full.
+  function requestSizeChange(next) {
+    next = Number(next);
+    if (next === currentSize) return;
+    applySize(next);
   }
 
   function drawBox() {
@@ -615,6 +955,14 @@
 
     document.getElementById("clear-btn").addEventListener("click", clearBox);
 
+    document.querySelectorAll(".size-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        requestSizeChange(btn.dataset.size);
+      });
+    });
+
+    updateSizeButtons();
+    renderTray();
     updateChrome();
     window.__boxReady = true;
     publishState();

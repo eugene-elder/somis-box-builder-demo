@@ -16,12 +16,12 @@
   <header class="top">
     <p class="script">Somis Nut House</p>
     <h1>Build a gift box</h1>
-    <p class="lede">Drag items into the box. A box holds up to 8. Tap or drag an item out to take it back.</p>
+    <p class="lede">Pick a box size, then drag items into the box. Tap an item, or drag it out, to take it back.</p>
   </header>
 
   <div class="status-bar">
     <div class="counter-block">
-      <div id="counter" class="counter">0 of 8 items</div>
+      <div id="counter" class="counter">0 of 5 items · 5 spots left</div>
       <div class="meter" aria-hidden="true"><span id="meter-fill"></span></div>
     </div>
     <div class="total-block">
@@ -42,10 +42,36 @@
     </section>
 
     <section class="box-wrap" aria-label="Gift box">
+      <div class="size-selector">
+        <p class="size-selector-label" id="size-selector-label">Box size</p>
+        <div class="size-buttons" role="radiogroup" aria-labelledby="size-selector-label">
+          <button type="button" class="size-btn" data-size="3" aria-pressed="false">
+            <span class="size-count">3 items</span>
+            <span class="size-caption">Mini Snack Pack size</span>
+          </button>
+          <button type="button" class="size-btn is-selected" data-size="5" aria-pressed="true">
+            <span class="size-count">5 items</span>
+            <span class="size-caption">Snack Pack / Fruit / Combo</span>
+          </button>
+          <button type="button" class="size-btn" data-size="8" aria-pressed="false">
+            <span class="size-count">8 items</span>
+            <span class="size-caption">Gourmet size</span>
+          </button>
+          <button type="button" class="size-btn" data-size="10" aria-pressed="false">
+            <span class="size-count">10 items</span>
+            <span class="size-caption">VIP size</span>
+          </button>
+        </div>
+      </div>
       <div id="stage-wrap">
         <div id="stage"></div>
       </div>
-      <p class="box-hint">Drop items into the box. Tap one, or drag it out, to remove it.</p>
+      <div id="hold-tray" class="hold-tray" hidden>
+        <p class="tray-caption">Didn't fit: drag into the box to swap, or tap to remove.</p>
+        <div id="tray-items" class="tray-items"></div>
+      </div>
+      <p class="box-hint">Tap an item in the box to remove it. Drag a tray item into the box to fill a slot or swap.</p>
+      <p class="order-limit">Orders can include up to 8 boxes.</p>
     </section>
   </main>
 
